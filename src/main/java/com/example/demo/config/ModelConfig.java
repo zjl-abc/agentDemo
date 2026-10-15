@@ -1,5 +1,7 @@
 package com.example.demo.config;
 
+import com.example.demo.pojo.entity.Car;
+import com.example.demo.pojo.entity.Foo;
 import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -61,4 +63,20 @@ public class ModelConfig {
                 .build();
 
     }
+
+    @Bean
+    public Foo foo(){
+        Foo f = new Foo();
+        System.out.println("foo被创建，hash="+System.identityHashCode(f));
+        return f;
+    }
+
+    @Bean
+    public Car car(Foo injectedFoo){
+        Foo calledFoo =new Foo();
+        System.out.println("直接调用的foo == 容器注入的foo?"+(calledFoo==injectedFoo));
+        return new Car(injectedFoo);
+    }
+
+
 }
