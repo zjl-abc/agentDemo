@@ -1,9 +1,13 @@
 package com.example.demo.config;
 
+
 import com.example.demo.pojo.entity.Car;
 import com.example.demo.pojo.entity.Foo;
-import dev.langchain4j.model.chat.ChatLanguageModel;
+
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,7 +56,7 @@ public class ModelConfig {
     }
 
     @Bean
-    public ChatLanguageModel chatLanguageModel() {
+    public ChatModel chatModel() {
         return OpenAiChatModel.builder()
                 .apiKey(apiKey)
                 .baseUrl(baseUrl)   // 注意：用 https
@@ -63,6 +67,21 @@ public class ModelConfig {
                 .build();
 
     }
+
+    @Bean
+    public StreamingChatModel streamingChatModel(){
+        return OpenAiStreamingChatModel.builder()
+                .apiKey(apiKey)
+                .baseUrl(baseUrl)
+                .modelName(modelName)
+                .temperature(temperature)
+                .logRequests(true)
+                .logResponses(true)
+                .build();
+    }
+
+
+
 
     @Bean
     public Foo foo(){
