@@ -23,27 +23,30 @@ public class StreamProbe implements ApplicationRunner {
         System.out.println("1. 准备发请求");
         final long t0 = System.currentTimeMillis();
         System.out.println(">>> StreamProbe.run()进来了");
-       model.chat("今天盐城市盐都区的温度如何", new StreamingChatResponseHandler() {
+       model.chat("给我讲100字的故事", new StreamingChatResponseHandler() {
             int n=0;
+
            @Override
            public void onPartialResponse(String p){
-                //System.out.printf("[%02d]+%dms %s%n",++n,System.currentTimeMillis()-t0,Thread.currentThread().getName());//
-               System.out.println(p);
+                 n++;
+                System.out.print(p);
+
            }
 
 
            @Override
            public void onCompleteResponse(ChatResponse r) {
-
+               System.out.println("\n[完] 共" +n+"片");
+               System.out.println("token用量："+r.tokenUsage());
            }
 
            @Override
-           public void onError(Throwable throwable) {
+           public void onError(Throwable e) {
+               System.out.println("[错]" + e);
 
            }
        });
-        System.out.println("【2】chat 那一行执行完了");
-        System.out.println("【3】run 方法结束了");
+
     }
 
 
