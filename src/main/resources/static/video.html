@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>文生视频测试</title>
+    <style>
+        body    { font-family: sans-serif; margin: 24px; }
+        #vid    { max-width: 640px; display: block; margin-top: 16px; background: #000; }
+        #status { margin-top: 10px; color: #333; }
+        #link   { margin-top: 6px; font-size: 12px; word-break: break-all; }
+    </style>
+</head>
+<body>
+<h3>文生视频（智谱 cogvideox-flash · 免费模型 · 带水印）</h3>
+
+<input id="prompt" size="50" placeholder="输入你想生成的画面，例如：一只柴犬在雪地里奔跑">
+<button id="go">生成</button>
+
+<div id="status"></div>
+<div id="link"></div>
+<video id="vid" controls></video>
+
+<script>
+    const statusEl = document.getElementById('status');
+    const linkEl   = document.getElementById('link');
+    const vid      = document.getElementById('vid');
+
+    async function gen() {
+        const prompt = document.getElementById('prompt').value.trim();
+        if (!prompt) return;
+
+        vid.removeAttribute('src');       // 清掉上一条，避免看着像"没变"
+        vid.removeAttribute('poster');
+        linkEl.textContent = '';
+        statusEl.textContent = '提交中…';
+
+        const t0 = performance.now();
+
+        try {
+            const r = await fetch('/demo/video?prompt=' + encodeURIComponent(prompt),
+                                  { method: 'POST' });          // ← 注意 POST
+            if (!r.ok) throw new Error('提交失败 HTTP ' + r.status + '：' + await r.text());
+
+            const data = await r.json();
+            if (!data.taskId) throw new Error('返回里没有 taskId：' + JSON.stringify(data));
+
+            statusEl.textContent = '已提交，taskId = ' + data.taskId + '，等待生成…（约 1 分钟）';
+            poll(data.taskId, t0);
+
+        } catch (e) {
+            statusEl.textContent = '失败：' + e.message;
+            console.error(e);
+        }
+    }
+
+    async function poll(taskId, t0) {
+        while (true) {
+            await new Promise(r => setTimeout(r, 3000));        // ← 每 3 秒问一次
+
+            let d;
+            try {
+                const r = await fetch('/demo/video/' + taskId);
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                d = await r.json();
+            } catch (e) {
+                statusEl.textContent = '查询出错，继续重试… ' + e.message;
+                continue;                                       // 网络抖动不中断轮询
+            }
+
+            const sec = Math.round((performance.now() - t0) / 1000);
+            statusEl.textContent = `状态：${d.status}（已等 ${sec} 秒）`;
+
+            if (d.status === 'SUCCESS') {
+                vid.poster = d.cover || '';
+                vid.src    = d.url;
+                linkEl.innerHTML = '<a href="' + d.url + '" target="_blank">原始视频 URL（24 小时后失效）</a>';
+                statusEl.textContent = `完成，总耗时 ${sec} 秒`;
+                return;
+            }
+
+            if (d.status !== 'PROCESSING') {
+                statusEl.textContent = '失败：' + JSON.stringify(d);
+                return;
+            }
+        }
+    }
+
+    document.getElementById('go').onclick = gen;
+    document.getElementById('prompt').addEventListener('keydown', e => {
+        if (e.key === 'Enter') gen();
+    });
+</script>
+</body>
+</html>

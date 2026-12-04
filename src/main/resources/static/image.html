@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>文生图测试</title>
+    <style>
+        body   { font-family: sans-serif; margin: 24px; }
+        #pic   { max-width: 640px; display: block; margin-top: 16px; border: 1px solid #ddd; }
+        #status{ color: #666; margin-top: 10px; }
+        #link  { margin-top: 6px; font-size: 12px; word-break: break-all; }
+    </style>
+</head>
+<body>
+<h3>文生图（硅基流动 · Tongyi-MAI/Z-Image-Turbo）</h3>
+
+<input id="prompt" size="50" value="一只戴墨镜的柴犬，赛博朋克风格">
+<button id="go">生成</button>
+
+<div id="status"></div>
+<div id="link"></div>
+<img id="pic" alt="">
+
+<script>
+    const statusEl = document.getElementById('status');
+    const linkEl   = document.getElementById('link');
+    const pic      = document.getElementById('pic');
+
+    async function gen() {
+        const prompt = document.getElementById('prompt').value.trim();
+        if (!prompt) return;
+
+        statusEl.textContent = '生成中…（大约 2~3 秒）';
+        linkEl.textContent   = '';
+        pic.removeAttribute('src');          // 清掉上一张，否则会看着像"没变"
+
+        const t0 = performance.now();
+
+        try {
+            const resp = await fetch('/demo/image?prompt=' + encodeURIComponent(prompt));
+            if (!resp.ok) throw new Error('HTTP ' + resp.status + '：' + await resp.text());
+
+            const data = await resp.json();
+            if (!data.url) throw new Error('返回里没有 url：' + JSON.stringify(data));
+
+            pic.src = data.url;
+
+            const cost = Math.round(performance.now() - t0);
+            statusEl.textContent = '完成，总耗时 ' + cost + ' ms'
+                                 + (data.elapsedMs ? '（服务端 ' + data.elapsedMs + ' ms）' : '');
+
+            // 把原始 URL 也显示出来，方便直接点开看（也方便判断 URL 会不会过期）
+            linkEl.innerHTML = '<a href="' + data.url + '" target="_blank">原始图片 URL</a>';
+
+        } catch (e) {
+            statusEl.textContent = '失败：' + e.message;
+            console.error(e);
+        }
+    }
+
+    document.getElementById('go').onclick = gen;
+    document.getElementById('prompt').addEventListener('keydown', e => {
+        if (e.key === 'Enter') gen();
+    });
+</script>
+</body>
+</html>

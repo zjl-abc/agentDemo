@@ -6,12 +6,17 @@ import com.example.demo.pojo.entity.Foo;
 
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
+
+import java.time.Duration;
 
 @Component
 @ConfigurationProperties(prefix = "langchain4j.deepseek")
@@ -66,6 +71,15 @@ public class ModelConfig {
                 .logResponses(true)
                 .build();
 
+    }
+
+    @Bean
+    public EmbeddingModel embeddingModel(@Value("${siliconflow.api-key}") String apiKey) {
+        return OpenAiEmbeddingModel.builder()
+                .baseUrl("https://api.siliconflow.cn/v1")
+                .apiKey(apiKey)
+                .modelName("BAAI/bge-m3")
+                .build();
     }
 
     @Bean

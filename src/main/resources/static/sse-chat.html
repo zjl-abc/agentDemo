@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>多会话 SSE 测试</title>
+</head>
+<body>
+<pre id="out"></pre>
+
+<hr>
+<input id="msg" size="40" value="我叫小王">
+<button id="send">发送</button>
+<button id="reset">换会话</button>
+<div id="sid"></div>
+
+<script>
+    const out    = document.getElementById('out');
+    const sidBox = document.getElementById('sid');
+
+    // ---- sid：存在 localStorage 里，刷新不变，换标签页可以手动点「换会话」 ----
+    function newSid() {
+        // crypto.randomUUID 只在 https / localhost 下可用，兜底一个
+        return (crypto.randomUUID && crypto.randomUUID())
+            || ('s-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+    }
+
+    let sid = localStorage.getItem('demoSid');
+    if (!sid) {
+        sid = newSid();
+        localStorage.setItem('demoSid', sid);
+    }
+    sidBox.textContent = 'sid = ' + sid;
+
+    // ---- 发送 ----
+    let es = null;
+
+    function ask() {
+        // 上一轮还没结束就再点，先断开，避免两个 EventSource 抢着写同一个 out
+        if (es) { es.close(); es = null; }
+
+        const text = document.getElementById('msg').value;
+        out.textContent += '\n我：' + text + '\nAI：';
+
+        const t0 = performance.now();
+        let n = 0;
+
+        es = new EventSource('/demo/stream/chat2?sid=' + encodeURIComponent(sid)
+                                      + '&msg=' + encodeURIComponent(text));
+
+        es.onmessage = e => {
+            if (n === 0) console.log('首字延迟: ' + Math.round(performance.now() - t0) + ' ms');
+            n++;
+            out.textContent += e.data;
+            window.scrollTo(0, document.body.scrollHeight);
+        };
+
+        // 服务端 complete() 也会走到 onerror；关掉它，否则 EventSource 会自动重连
+        es.onerror = () => {
+            console.log('结束（共 ' + n + ' 片）');
+            if (es) { es.close(); es = null; }
+        };
+    }
+
+    document.getElementById('send').onclick = ask;
+
+    // ---- 换会话：清掉旧 sid，造一个新的（用来验证隔离） ----
+    document.getElementById('reset').onclick = () => {
+        sid = newSid();
+        localStorage.setItem('demoSid', sid);
+        sidBox.textContent = 'sid = ' + sid;
+        out.textContent += '\n\n===== 已换新会话 =====\n';
+    };
+
+    // 回车直接发
+    document.getElementById('msg').addEventListener('keydown', e => {
+        if (e.key === 'Enter') ask();
+    });
+</script>
+</body>
+</html>
