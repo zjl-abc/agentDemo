@@ -7,7 +7,7 @@ import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.UserMessage;
 
 public interface Assisant {
-    @SystemMessage(fromResource = "prompts/yard-manual.txt")
+    @SystemMessage(fromResource = "prompts/assistant-prompt.txt")
     TokenStream chatStream(@MemoryId String sid, @UserMessage String msg);
 
     OrderInfo extra(@UserMessage String text);

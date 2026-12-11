@@ -30,7 +30,7 @@ public class ChatService {
         this.assistant = AiServices.builder(Assisant.class)
                         .chatModel(model)
                         .streamingChatModel(streamingChatModel)
-
+                        .tools(new YardTools())
                                 .chatMemoryProvider(id -> MessageWindowChatMemory.builder()
                                         .id(id).maxMessages(20).chatMemoryStore(redisChatMemoryStore).build()).build();
         System.out.println(assistant.getClass().getName());
@@ -53,6 +53,7 @@ public class ChatService {
     }
 
     public TokenStream chatStream(String sid, String msg) {
+        //这里面assistant首先是上面构造函数里面的对象然后呢这个方法是框架重写的，因为重名所以可能会有误会..//
         return assistant.chatStream(sid,msg);
     }
 

@@ -5,6 +5,7 @@ import com.example.demo.Service.TokenUsageService;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.TokenUsage;
+import dev.langchain4j.service.TokenStream;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
@@ -27,6 +28,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+
+import static dev.langchain4j.model.LambdaStreamingResponseHandler.onPartialResponse;
 
 @RestController
 @RequestMapping("/demo/stream")
@@ -150,7 +153,7 @@ public class DemoController {
 
 
     @GetMapping(value = "/chat2", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter chat2(@RequestParam("sid") String sid, @RequestParam("msg") String msg) {
+    public SseEmitter chat2(@RequestParam("sid") String sid, @RequestParam("msg") String msg, @RequestParam(value = "rag", defaultValue = "false") boolean rag) {
 
         SseEmitter sseEmitter = new SseEmitter(120000L);
         sseEmitter.onCompletion(() -> System.out.println("SSE 正常结束"));
@@ -160,8 +163,11 @@ public class DemoController {
         AtomicBoolean clientGone = new AtomicBoolean(false);
 
 
-        chatService.chatStream(sid, msg)
-                .onPartialResponse(p -> {
+        TokenStream stream = rag
+                ? chatService.chatStreamWithRag(sid, msg)
+                : chatService.chatStream(sid, msg);
+
+               stream.onPartialResponse(p -> {
                     if (clientGone.get()) return;
                     try {
                         sseEmitter.send(SseEmitter.event().data(p));
